@@ -147,6 +147,12 @@ textarea{min-height:80px;resize:vertical}
 }
 .record-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .record-date{font-weight:800;font-size:16px}
+.week-separator{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  margin:18px 0 10px;padding-top:10px;border-top:2px solid var(--purple-soft);
+  color:var(--purple);font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+}
+.week-separator-range{color:var(--muted);font-weight:700;text-transform:none;letter-spacing:0;white-space:nowrap}
 .badge{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .badge-normal{background:var(--mint-bg);color:#065f46}
 .badge-extra{background:var(--peach-bg);color:#9a3412}
@@ -588,6 +594,48 @@ function diaSemana(fecha){
   // Convertir a índice donde 0=lunes, ..., 5=sábado, 6=domingo (coincide con DIAS_SEMANA)
   return (new Date(Date.UTC(y, m-1, d)).getUTCDay() + 6) % 7;
 }
+function formatDateConDia(iso){
+  if(!iso) return '';
+  const fecha=String(iso).slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return String(iso);
+  const dia=DIAS_SEMANA[diaSemana(fecha)] || '';
+  return dia ? `${dia} ${formatDate(fecha)}` : formatDate(fecha);
+}
+function weekStart(fecha){
+  const valor=String(fecha||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return '';
+  const [y,m,d] = valor.split('-').map(Number);
+  const dt=new Date(Date.UTC(y, m-1, d));
+  dt.setUTCDate(dt.getUTCDate() - diaSemana(valor));
+  return dt.toISOString().slice(0,10);
+}
+function weekEnd(fechaInicio){
+  const inicio=weekStart(fechaInicio);
+  if(!inicio) return '';
+  const [y,m,d] = inicio.split('-').map(Number);
+  const dt=new Date(Date.UTC(y, m-1, d));
+  dt.setUTCDate(dt.getUTCDate() + 6);
+  return dt.toISOString().slice(0,10);
+}
+function weekSeparatorHtml(fecha){
+  const inicio=weekStart(fecha);
+  if(!inicio) return '';
+  const fin=weekEnd(inicio);
+  return `<div class="week-separator" role="separator"><span>Semana</span><span class="week-separator-range">${formatDate(inicio)} – ${formatDate(fin)}</span></div>`;
+}
+function renderRegistrosConSemanas(records){
+  let html='';
+  let currentWeek='';
+  (records||[]).forEach(r=>{
+    const semana=weekStart(r.fechaTurno);
+    if(semana && semana!==currentWeek){
+      currentWeek=semana;
+      html += weekSeparatorHtml(r.fechaTurno);
+    }
+    html += cardHtml(r);
+  });
+  return html;
+}
 function emojiTipo(tipo){ return tipo==='NORMAL'?'🌿':tipo==='EXTRA'?'⭐':'👑'; }
 
 // ---------- feriados de Chile (API: api.boostr.cl, alimentada del Diario Oficial) ----------
@@ -781,7 +829,7 @@ function cardHtml(r){
   return `
   <div class="record-card">
     <div class="record-top">
-      <div class="record-date">📅 ${escapeHtml(formatDate(r.fechaTurno))}</div>
+      <div class="record-date">📅 ${escapeHtml(formatDateConDia(r.fechaTurno))}</div>
       ${badge(r.tipoDia)}
     </div>
     <div class="record-meta">${meta.map(m=>'<span>'+escapeHtml(m)+'</span>').join('')}</div>
@@ -836,7 +884,7 @@ function renderHistorial(){
     const L=calcLiquidacion(groups[k], (db.bonificaciones&&db.bonificaciones[k])||0);
     const sub=`<div class="record-meta" style="margin:4px 0 10px;padding:6px 10px;background:#faf7fb;border-radius:10px"><span><b>${groups[k].length}</b> turno(s)</span><span>⏱️ ${hrs(L.norm)} normales · ${hrs(L.ext)} extras</span><span>💰 $${Math.round(L.bruto).toLocaleString('es-CL')} bruto · $${Math.round(L.liquido).toLocaleString('es-CL')} líquido</span></div>`;
     return `<div class="month-header" style="font-weight:800;margin:12px 0 6px;color:var(--purple)">${monthLabel(k)}</div>
-    ${groups[k].map(cardHtml).join('')}
+    ${renderRegistrosConSemanas(groups[k])}
     ${sub}`;
   }).join('');
 }
