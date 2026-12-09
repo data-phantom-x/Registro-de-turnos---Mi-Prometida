@@ -617,11 +617,21 @@ function weekEnd(fechaInicio){
   dt.setUTCDate(dt.getUTCDate() + 6);
   return dt.toISOString().slice(0,10);
 }
+function weekNumberOfMonth(fecha){
+  // Número de semana dentro del mes, con semanas de lunes a domingo.
+  // La semana 1 es la que contiene el día 1 del mes.
+  const valor=String(fecha||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return 0;
+  const [y,m,d]=valor.split('-').map(Number);
+  const offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7; // días desde lunes hasta el día 1
+  return Math.floor((d-1+offset)/7)+1;
+}
 function weekSeparatorHtml(fecha){
   const inicio=weekStart(fecha);
   if(!inicio) return '';
   const fin=weekEnd(inicio);
-  return `<div class="week-separator" role="separator"><span>Semana</span><span class="week-separator-range">${formatDate(inicio)} – ${formatDate(fin)}</span></div>`;
+  const n=weekNumberOfMonth(fecha);
+  return `<div class="week-separator" role="separator"><span>Semana ${n}</span><span class="week-separator-range">${formatDate(inicio)} – ${formatDate(fin)}</span></div>`;
 }
 function renderRegistrosConSemanas(records){
   let html='';

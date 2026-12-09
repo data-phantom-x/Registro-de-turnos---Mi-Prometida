@@ -8,7 +8,7 @@
  *   no se almacenan respuestas con datos personales ni credenciales.
  */
 
-const PWA_VERSION = '1.0.2';
+const PWA_VERSION = '1.0.3';
 const APP_CACHE = `registro-turnos-app-v${PWA_VERSION}`;
 const RUNTIME_CACHE = `registro-turnos-runtime-v${PWA_VERSION}`;
 const BASE_URL = new URL('./', self.location.href);
